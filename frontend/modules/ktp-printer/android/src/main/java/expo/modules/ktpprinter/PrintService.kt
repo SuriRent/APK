@@ -113,9 +113,15 @@ class PrintService : Service() {
         log('W', "Waakhond: geen verbinding, opnieuw verbinden")
         connect(force = true)
       }
+      // The server marks the printer online only from app-level pings (OkHttp pings are protocol frames).
+      if (connected && now - lastAppPing >= 20000L) {
+        lastAppPing = now
+        ws?.send("{\"type\":\"ping\"}")
+      }
       main.postDelayed(this, RETRY_MS)
     }
   }
+  private var lastAppPing = 0L
   private var lastKey = ""
   private var lastPrintAt = 0L
   private var printer: AidlPrinter? = null
@@ -354,6 +360,8 @@ class PrintService : Service() {
           connected = true
           log('I', "Verbonden")
           setStatus(S_CONNECTED)
+          lastAppPing = System.currentTimeMillis()
+          webSocket.send("{\"type\":\"ping\"}")
         }
       }
 
