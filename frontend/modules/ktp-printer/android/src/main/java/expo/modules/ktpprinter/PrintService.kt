@@ -116,7 +116,7 @@ class PrintService : Service() {
       // The server marks the printer online only from app-level pings (OkHttp pings are protocol frames).
       if (connected && now - lastAppPing >= 20000L) {
         lastAppPing = now
-        ws?.send("{\"type\":\"ping\"}")
+        ws?.send(pingJson())
       }
       main.postDelayed(this, RETRY_MS)
     }
@@ -362,7 +362,7 @@ class PrintService : Service() {
           log('I', "Verbonden")
           setStatus(S_CONNECTED)
           lastAppPing = System.currentTimeMillis()
-          webSocket.send("{\"type\":\"ping\"}")
+          webSocket.send(pingJson())
         }
       }
 
@@ -519,6 +519,23 @@ class PrintService : Service() {
       }
     }
     setLastPrint("Printen mislukt: $ktpErr")
+  }
+
+  /** App-level ping; also tells the server which printer this device uses. */
+  private fun pingJson(): String {
+    val c = cfg
+    val model = when {
+      c.escType == "suntek" -> "suntek-sm6"
+      c.escType == "net" -> "escpos-net"
+      c.escType == "usb" -> "escpos-usb"
+      else -> try {
+        packageManager.getPackageInfo(KTP_PACKAGE, 0)
+        "kt-v520"
+      } catch (e: PackageManager.NameNotFoundException) {
+        if (c.btAddress.isNotEmpty()) "bluetooth" else "kt-v520"
+      }
+    }
+    return "{\"type\":\"ping\",\"model\":\"$model\"}"
   }
 
   private fun isLines(r: org.json.JSONObject) = r.optString("template") == "lines"
