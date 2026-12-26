@@ -81,7 +81,20 @@ Promise.all([storage.getItem<string>(LEARNED_KEY, ""), storage.getItem<string>(M
   // Switched on before (e.g. app updated / service killed): make sure it runs.
   const s = getServiceState();
   if (s.enabled && !s.running) setServiceEnabled(true);
+  autoEnableOnce();
 });
+
+// The background print service is on by default: the first time the app runs it is switched on
+// and the battery exemption is requested. After that the switch in the settings is respected.
+const AUTO_KEY = "print_service_auto_enabled";
+async function autoEnableOnce() {
+  if (!serviceSupported) return;
+  if (!(await storage.getItem<boolean>(AUTO_KEY, false))) {
+    await storage.setItem(AUTO_KEY, true);
+    await setServiceEnabled(true);
+  }
+  if (getServiceState().enabled && getServiceState().batteryOk === false) requestBatteryExemption();
+}
 
 export function learnWsUrl(url: string, confirmed: boolean) {
   if (!/^wss?:\/\//i.test(url) || isLocal(url)) return;

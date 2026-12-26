@@ -66,7 +66,7 @@ export default function KioskScreen() {
   // window.SURIRENT_FCM_TOKEN, plus a "surirent-native-ready" event when they are known.
   const [kioskId, setKioskId] = useState("");
   const [fcm, setFcm] = useState("");
-  const idJs = `window.SURIRENT_DEVICE_ID=${JSON.stringify(kioskId)};window.SURIRENT_FCM_TOKEN=${JSON.stringify(fcm)};`;
+  const idJs = `window.SURIRENT_DEVICE_ID=${JSON.stringify(kioskId)};window.__SURIRENT_KIOSK_ID__=${JSON.stringify(kioskId)};window.SURIRENT_FCM_TOKEN=${JSON.stringify(fcm)};`;
   const pushInfoJs = `${idJs}try{window.dispatchEvent(new CustomEvent("surirent-native-ready",{detail:{deviceId:window.SURIRENT_DEVICE_ID,fcmToken:window.SURIRENT_FCM_TOKEN,ktp:true}}));}catch(e){}${fcm ? fcmTokenJs(fcm, DEVICE_NAME) : ""}true;`;
   useEffect(() => {
     getDeviceId().then((id) => {
