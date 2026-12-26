@@ -376,6 +376,12 @@ class PrintService : Service() {
       override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
         main.post {
           if (myGen != gen || stopped) return@post
+          if (code == 4401 || code == 4400) {
+            // The server accepts the socket and then closes it: this KIOSK-ID is not linked to a printer.
+            log('E', "Server weigert dit toestel ($code): KIOSK-ID ${cfg.deviceId} is niet gekoppeld")
+            fail(myGen, "KIOSK-ID ${cfg.deviceId.ifEmpty { "(leeg)" }} is niet gekoppeld aan een printer in SuriRent")
+            return@post
+          }
           log('W', "Verbinding gesloten door server ($code ${reason.ifEmpty { "-" }}), opnieuw over 5 s")
           droppedAt = System.currentTimeMillis()
           lost(myGen, S_RECONNECTING)
