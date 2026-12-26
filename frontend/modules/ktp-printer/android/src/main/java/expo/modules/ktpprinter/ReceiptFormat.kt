@@ -38,11 +38,11 @@ internal object ReceiptFormat {
   }
 
   private fun isReceipt(o: JSONObject?) =
-    o != null && (o.optString("type").ifEmpty { o.optString("action") }).uppercase() == "PRINT_RECEIPT"
+    o != null && (o.optString("type").ifEmpty { o.optString("action") }).uppercase().let { it == "PRINT_RECEIPT" || it == "REMOTE_PRINT" }
 
   /** PRINT_RECEIPT from a WebSocket frame (plain JSON, nested, or Socket.IO 42["PRINT_RECEIPT",{...}]). */
   fun parse(raw: String): JSONObject? {
-    if (!raw.contains("PRINT_RECEIPT")) return null
+    if (!raw.contains("PRINT_RECEIPT") && !raw.contains("REMOTE_PRINT")) return null
     var m: Any? = decode(raw.replaceFirst(Regex("^\\d+"), ""))
     if (m is JSONArray) {
       m = if (m.optString(0) == "PRINT_RECEIPT") {

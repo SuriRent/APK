@@ -122,6 +122,7 @@ class PrintService : Service() {
     }
   }
   private var lastAppPing = 0L
+  @Volatile private var printOk = false
   private var lastKey = ""
   private var lastPrintAt = 0L
   private var printer: AidlPrinter? = null
@@ -374,7 +375,12 @@ class PrintService : Service() {
         }
         val r = ReceiptFormat.parse(text) ?: return
         log('I', "PRINT_RECEIPT ontvangen (template=${r.optString("template").ifEmpty { "betaling" }})")
-        worker.execute { printReceipt(r) }
+        worker.execute {
+          printOk = false
+          printReceipt(r)
+          val job = r.optString("job_id")
+          if (job.isNotEmpty()) webSocket.send(org.json.JSONObject().put("type", "REMOTE_PRINT_DONE").put("job_id", job).put("payment_id", r.optString("payment_id")).put("ok", printOk).put("error", if (printOk) "" else "Printen mislukt").toString())
+        }
       }
 
       override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -464,6 +470,7 @@ class PrintService : Service() {
     val ktpErr = printOnKtp(r, c)
     if (ktpErr == null) {
       setLastPrint("Bon geprint op KT-V520")
+      printOk = true
       return
     }
     if (c.btAddress.isNotEmpty()) {
@@ -472,6 +479,7 @@ class PrintService : Service() {
         BtEscPos.print(this, c.btAddress, BtEscPos.bytes(lines, if (isLines(r)) (if (r.optString("size_mode") == "normal") 0 else 1) else if (c.textSizePx > 0) 1 else 0))
         log('I', "Bon geprint op Bluetooth printer")
         setLastPrint("Bon geprint op Bluetooth printer")
+        printOk = true
         return
       } catch (e: Exception) {
         log('E', "Bluetooth print mislukt", e)
