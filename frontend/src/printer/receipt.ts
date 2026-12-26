@@ -3,7 +3,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import { Platform } from "react-native";
 
 import { bt, getBtPrinter, printOnBt, wrapLines } from "@/src/printer/bluetooth";
-import { escReady, getEscConfig, printOnEscPos } from "@/src/printer/escpos";
+import { escReady, getEscConfig, printOnEscPos, printOnSuntek, showCustomerDisplay } from "@/src/printer/escpos";
 import { learnWsUrl, serviceHandlesWebSocket, syncServiceConfig } from "@/src/printer/printService";
 import { storage } from "@/src/utils/storage";
 
@@ -139,6 +139,11 @@ export function parseReceiptMessage(raw: string): ReceiptPayload | null {
   if (msg.type === "PRINT_READY") {
     plog(`PRINT_READY ${msg.source} ${msg.widthPx}x${msg.heightPx}`);
     printReady(msg as unknown as { html: string; widthPx: number; heightPx: number });
+    return null;
+  }
+  if (msg.type === "CUSTOMER_DISPLAY") {
+    const l = decode(msg.lines);
+    showCustomerDisplay(Array.isArray(l) ? l.map(String) : []).then((e) => e && plog(`2e scherm fout: ${e}`));
     return null;
   }
   if (msg.type === "KIOSK_WS") {
@@ -499,6 +504,15 @@ async function printReceiptOnBt(p: ReceiptPayload): Promise<string> {
 /** Print on the configured ESC/POS printer (network / USB), width from the settings. */
 async function printReceiptOnEscPos(p: ReceiptPayload): Promise<string> {
   const custom = templateLines(p);
+  if (getEscConfig().type === "suntek") {
+    const fontPx = custom ? (linesNormal(p) ? 0 : KASBON_PX) : textSizePx;
+    const medCols = Math.floor(384 / ((fontPx || NORMAL_PX) * medScale(fontPx) * 0.6));
+    const lines = custom ? [...custom, ...FEED] : receiptLines(p, colsFor(fontPx), medCols);
+    plog(`SUNTEK SM1 print: ${lines.length} regels`);
+    const err = await withTimeout(printOnSuntek(lines, fontPx), 45000, "SM1 print").catch((e) => String(e?.message ?? e));
+    plog(err ? `SM1 fout: ${err}` : "SM1 klaar");
+    return err;
+  }
   const scale = custom ? (linesNormal(p) ? 0 : 1) : textSizePx > 0 ? 1 : 0;
   const cols = getEscConfig().cols;
   const lines = wrapLines(custom ? [...custom, ...FEED] : receiptLines(p, cols), cols, Math.floor(cols / 2));
@@ -599,6 +613,8 @@ export const PRINT_HOOK_JS = `(function(){
   // Tell the SuriRent webapp it runs inside the KT-V520 kiosk APK.
   window.__SURIRENT_KTP__ = true;
   window.SURIRENT_KTP = true;
+  // Second screen (SUNTEK SM1 customer display): window.SURIRENT_DISPLAY(["Totaal","EUR 12,50"]); [] clears it.
+  window.SURIRENT_DISPLAY = function(lines){ try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({type:"CUSTOMER_DISPLAY", lines:lines||[]})); } catch (e) {} };
   if (window.__kioskPrintHook) return; window.__kioskPrintHook = true;
   var re = /\\/payments\\/([^/?#]+)\\/print\\.html/;
   var busy = {};

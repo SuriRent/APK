@@ -116,7 +116,7 @@ class PrintService : Service() {
       // The server marks the printer online only from app-level pings (OkHttp pings are protocol frames).
       if (connected && now - lastAppPing >= 20000L) {
         lastAppPing = now
-        ws?.send("{\"type\":\"ping\"}")
+        ws?.send(pingJson())
       }
       main.postDelayed(this, RETRY_MS)
     }
@@ -362,7 +362,7 @@ class PrintService : Service() {
           log('I', "Verbonden")
           setStatus(S_CONNECTED)
           lastAppPing = System.currentTimeMillis()
-          webSocket.send("{\"type\":\"ping\"}")
+          webSocket.send(pingJson())
         }
       }
 
@@ -467,6 +467,23 @@ class PrintService : Service() {
     }
     lastKey = key
     lastPrintAt = System.currentTimeMillis()
+    if (c.escType == "suntek") {
+      try {
+        val px = if (isLines(r)) (if (r.optString("size_mode") == "normal") 0 else 30) else c.textSizePx
+        val base = if (px > 0) px else NORMAL_PX
+        val cols = (384 / (base * 0.6)).toInt()
+        val medCols = (384 / (base * (if (px > 0) 1.3 else 26.0 / NORMAL_PX) * 0.6)).toInt()
+        SuntekPrinter.print(this, ReceiptFormat.lines(r, cols, medCols), px)
+        log('I', "Bon geprint op SUNTEK SM1")
+        setLastPrint("Bon geprint op SUNTEK SM1")
+        printOk = true
+        return
+      } catch (e: Exception) {
+        log('E', "SUNTEK SM1 print mislukt", e)
+        setLastPrint("Printen mislukt: ${e.message}")
+        return
+      }
+    }
     if (c.escType.isNotEmpty()) {
       try {
         val cols = c.escCols
@@ -502,6 +519,23 @@ class PrintService : Service() {
       }
     }
     setLastPrint("Printen mislukt: $ktpErr")
+  }
+
+  /** App-level ping; also tells the server which printer this device uses. */
+  private fun pingJson(): String {
+    val c = cfg
+    val model = when {
+      c.escType == "suntek" -> "suntek-sm1"
+      c.escType == "net" -> "escpos-net"
+      c.escType == "usb" -> "escpos-usb"
+      else -> try {
+        packageManager.getPackageInfo(KTP_PACKAGE, 0)
+        "kt-v520"
+      } catch (e: PackageManager.NameNotFoundException) {
+        if (c.btAddress.isNotEmpty()) "bluetooth" else "kt-v520"
+      }
+    }
+    return "{\"type\":\"ping\",\"model\":\"$model\"}"
   }
 
   private fun isLines(r: org.json.JSONObject) = r.optString("template") == "lines"

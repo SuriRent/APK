@@ -9,6 +9,8 @@ import {
   listUsb,
   requestUsbPermission,
   setEscConfig,
+  showCustomerDisplay,
+  customerDisplayInfo,
 } from "@/src/printer/escpos";
 import { testEscPosPrint } from "@/src/printer/receipt";
 import { makeStyles } from "@/src/theme";
@@ -17,6 +19,7 @@ const TYPES: { key: EscType; label: string }[] = [
   { key: "", label: "Uit" },
   { key: "net", label: "Netwerk" },
   { key: "usb", label: "USB" },
+  { key: "suntek", label: "SUNTEK SM1" },
 ];
 const WIDTHS = [
   { cols: 32, label: "58 mm" },
@@ -61,6 +64,14 @@ export function EscPosSection() {
     setMsg(err ? `Testbon mislukt: ${err}` : "Testbon verzonden.");
   };
 
+  const testDisplay = async () => {
+    setBusy(true);
+    const err = await showCustomerDisplay(["SuriRent", "Test 2e scherm"]);
+    const info = err ? "" : await customerDisplayInfo();
+    setBusy(false);
+    setMsg(err ? `2e scherm mislukt: ${err}` : `2e scherm getoond (${info}).`);
+  };
+
   if (!escposSupported) return <Text style={styles.hint}>ESC/POS is niet beschikbaar in deze app-build.</Text>;
 
   return (
@@ -73,7 +84,7 @@ export function EscPosSection() {
           </Pressable>
         ))}
       </View>
-      {cfg.type !== "" && (
+      {cfg.type !== "" && cfg.type !== "suntek" && (
         <>
           <Text style={styles.label}>Papierbreedte</Text>
           <View style={styles.row}>

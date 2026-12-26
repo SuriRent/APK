@@ -8,7 +8,7 @@ import { storage } from "@/src/utils/storage";
 
 // Push notifications (FCM via the Emergent push relay). Every kiosk has its own
 // device id; the SuriRent server sends to it via POST /api/push/send.
-const BACKEND = process.env.EXPO_PUBLIC_BACKEND_URL;
+const BACKEND = (process.env.EXPO_PUBLIC_BACKEND_URL || "https://app.surirent.sr").replace(/\/+$/, "");
 const ID_KEY = "kiosk_device_id";
 
 let deviceId: Promise<string> | null = null;
@@ -112,6 +112,11 @@ async function doRegister(): Promise<boolean> {
       body: JSON.stringify({ user_id: id, platform: Platform.OS, device_token: token }),
     });
     const text = await res.text();
+    if (res.status === 404) {
+      // SuriRent-backend kent dit oude endpoint niet; de webapp registreert het token zelf na inloggen.
+      setStatus(`Token klaar; de webapp registreert hem bij het inloggen`, true, short);
+      return true;
+    }
     if (!res.ok) {
       setStatus(`Registratie bij backend mislukt: HTTP ${res.status} ${text.slice(0, 200)}`, false, short);
       return false;

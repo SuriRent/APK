@@ -2,6 +2,7 @@
   <!-- Android 11+ package visibility: allow binding to the KingTop print server. -->
   <queries>
     <package android:name="com.kp.ktsdkservice" />
+    <package android:name="com.szanfu.sdk.service" />
   </queries>
 
   <!-- Background print service ("Printer altijd actief"). -->

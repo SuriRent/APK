@@ -26,6 +26,8 @@ dependencies {
   // (+ AIDL sources); a local .aar is not allowed inside a library module,
   // so its classes.jar is linked directly.
   implementation files('libs/ktpsdk-classes.jar')
+  // SUNTEK SM1 SDK (AIDL client, classes.jar of SUNTEKSDKInterface.aar), see libs/SUNTEK-LICENSE.txt.
+  implementation files('libs/suntek-sm1-sdk.jar')
   // WebSocket client for the background print service (OkHttp is already in the app via React Native).
   compileOnly 'com.squareup.okhttp3:okhttp:4.9.2'
 }
