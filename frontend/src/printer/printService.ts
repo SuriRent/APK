@@ -19,6 +19,12 @@ type ServiceConfig = {
   btAddress?: string | null;
   textSizePx?: number;
   method?: string;
+  escType?: string;
+  escHost?: string;
+  escPort?: number;
+  escVid?: number;
+  escPid?: number;
+  escCols?: number;
 };
 type ServiceNative = {
   setServiceConfig(cfg: ServiceConfig): Promise<void>;
