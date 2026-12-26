@@ -66,6 +66,18 @@ class KtpPrinterModule : Module() {
     // The SDK has no "near end" state (only NORMAL / NOPAPER).
     AsyncFunction("paperStatus") { paperStatus() }
 
+    // ---- ESC/POS direct (network / USB) ----
+    AsyncFunction("printNet") { host: String, port: Int, lines: List<Map<String, Any?>>, scale: Int ->
+      NetEscPos.print(host, port, BtEscPos.bytes(lines, scale))
+      true
+    }
+    AsyncFunction("printUsb") { vid: Int, pid: Int, lines: List<Map<String, Any?>>, scale: Int ->
+      UsbEscPos.print(context, vid, pid, BtEscPos.bytes(lines, scale))
+      true
+    }
+    AsyncFunction("listUsb") { UsbEscPos.list(context) }
+    AsyncFunction("requestUsbPermission") { vid: Int, pid: Int -> UsbEscPos.requestPermission(context, vid, pid) }
+
     AsyncFunction("diagnose") { diagnose() }
     AsyncFunction("getLogs") { KtpLogs.list() }
     AsyncFunction("clearLogs") { KtpLogs.clear() }

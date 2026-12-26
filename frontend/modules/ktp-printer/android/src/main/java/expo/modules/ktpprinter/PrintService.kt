@@ -467,6 +467,20 @@ class PrintService : Service() {
     }
     lastKey = key
     lastPrintAt = System.currentTimeMillis()
+    if (c.escType.isNotEmpty()) {
+      try {
+        val cols = c.escCols
+        val lines = ReceiptFormat.wrap(ReceiptFormat.lines(r, cols), cols, cols / 2)
+        val bytes = BtEscPos.bytes(lines, if (isLines(r)) (if (r.optString("size_mode") == "normal") 0 else 1) else if (c.textSizePx > 0) 1 else 0)
+        if (c.escType == "net") NetEscPos.print(c.escHost, c.escPort, bytes) else UsbEscPos.print(this, c.escVid, c.escPid, bytes)
+        log('I', "Bon geprint via ESC/POS (${c.escType})")
+        setLastPrint("Bon geprint via ESC/POS")
+        printOk = true
+        return
+      } catch (e: Exception) {
+        log('E', "ESC/POS print mislukt, terugval op andere printer", e)
+      }
+    }
     val ktpErr = printOnKtp(r, c)
     if (ktpErr == null) {
       setLastPrint("Bon geprint op KT-V520")

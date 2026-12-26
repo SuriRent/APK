@@ -17,6 +17,7 @@ import {
   setTextSize,
 } from "@/src/printer/receipt";
 import { BluetoothSection } from "@/src/printer/BluetoothSection";
+import { EscPosSection } from "@/src/printer/EscPosSection";
 import { NfcSection } from "@/src/printer/NfcSection";
 import { PrintServiceSection } from "@/src/printer/PrintServiceSection";
 import { PushSection } from "@/src/printer/PushSection";
@@ -30,13 +31,14 @@ const PAPER_LABELS: Record<string, string> = {
 };
 
 const METHODS: { key: PrintMethod; label: string }[] = [
-  { key: "printer", label: "Direct (KT-V520 / Bluetooth)" },
+  { key: "printer", label: "Direct (ESC/POS / KT-V520 / Bluetooth)" },
   { key: "dialog", label: "Printvenster" },
 ];
 
-type Tab = "bon" | "bt" | "push" | "nfc" | "log";
+type Tab = "bon" | "esc" | "bt" | "push" | "nfc" | "log";
 const TABS: { key: Tab; label: string }[] = [
   { key: "bon", label: "Bon" },
+  { key: "esc", label: "ESC/POS" },
   { key: "bt", label: "Bluetooth" },
   { key: "push", label: "Pushmeldingen" },
   { key: "nfc", label: "NFC" },
@@ -181,6 +183,7 @@ export function PrinterDiagnostics({ onClose }: { onClose: () => void }) {
             {!!result && <Text style={styles.result} testID="diag-result">{result}</Text>}
           </>
         )}
+        {tab === "esc" && <EscPosSection />}
         {tab === "bt" && <BluetoothSection />}
         {tab === "push" && <PushSection kioskId={kioskId} onDone={refreshLogs} />}
         {tab === "nfc" && <NfcSection />}

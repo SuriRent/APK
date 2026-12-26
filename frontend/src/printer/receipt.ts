@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import { Platform } from "react-native";
 
 import { bt, getBtPrinter, printOnBt, wrapLines } from "@/src/printer/bluetooth";
+import { escReady, getEscConfig, printOnEscPos } from "@/src/printer/escpos";
 import { learnWsUrl, serviceHandlesWebSocket, syncServiceConfig } from "@/src/printer/printService";
 import { storage } from "@/src/utils/storage";
 
@@ -495,6 +496,32 @@ async function printReceiptOnBt(p: ReceiptPayload): Promise<string> {
   return err;
 }
 
+/** Print on the configured ESC/POS printer (network / USB), width from the settings. */
+async function printReceiptOnEscPos(p: ReceiptPayload): Promise<string> {
+  const custom = templateLines(p);
+  const scale = custom ? (linesNormal(p) ? 0 : 1) : textSizePx > 0 ? 1 : 0;
+  const cols = getEscConfig().cols;
+  const lines = wrapLines(custom ? [...custom, ...FEED] : receiptLines(p, cols), cols, Math.floor(cols / 2));
+  plog(`ESC/POS print (${getEscConfig().type}): ${lines.length} regels, schaal ${scale}`);
+  const t = Date.now();
+  const err = await withTimeout(printOnEscPos(lines, scale), 45000, "ESC/POS print").catch((e) => String(e?.message ?? e));
+  plog(err ? `ESC/POS fout: ${err}` : `ESC/POS klaar na ${Date.now() - t}ms`);
+  return err;
+}
+
+/** Test receipt on the ESC/POS printer (settings panel). Returns "" or the error. */
+export function testEscPosPrint(): Promise<string> {
+  return printReceiptOnEscPos({
+    type: "PRINT_RECEIPT",
+    bedrijfsnaam: "SuriRent TESTBON",
+    kwitantie: "TEST-0001",
+    datum: new Date().toLocaleDateString("nl-NL"),
+    naam: "Test Huurder",
+    omschrijving: "ESC/POS printertest",
+    bedrag: "SRD 1,00",
+  } as ReceiptPayload);
+}
+
 /** Sample payment receipt via the normal print route (KT-V520 → Bluetooth → print dialog). */
 export async function printSampleReceipt(): Promise<string> {
   const now = new Date();
@@ -780,14 +807,25 @@ export async function handleReceipt(p: ReceiptPayload): Promise<PrintResult | nu
     // KT-V520 present = module in this build and its print server is bound.
     const useKtp = direct && !!ktp && (await bindKtp());
     const useBt = direct && !!bt && !!getBtPrinter();
+    const useEsc = direct && escReady();
     // Same receipt was just printed directly → skip.
     const key = JSON.stringify(p);
-    if ((useKtp || useBt) && key === lastDirectKey && Date.now() - lastPrint < DEDUPE_MS) {
+    if ((useKtp || useBt || useEsc) && key === lastDirectKey && Date.now() - lastPrint < DEDUPE_MS) {
       plog("Dubbele PRINT_RECEIPT binnen 15s, overgeslagen");
       return null;
     }
     lastPrint = Date.now();
     lastDirectKey = key;
+    // 0. ESC/POS printer chosen in the settings (network / USB), directly.
+    if (useEsc) {
+      status("Bon printen via ESC/POS...");
+      const err = await printReceiptOnEscPos(p);
+      if (!err) {
+        status("Bon geprint", "ok");
+        return { ok: true, method: "bt" };
+      }
+      status(`Printfout ESC/POS: ${err}`, "error");
+    }
     // 1. KT-V520 built-in printer, directly (no dialog).
     if (useKtp) {
       status("Bon printen op KT-V520...");

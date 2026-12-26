@@ -51,6 +51,13 @@ internal class PrintServiceConfig(context: Context) {
   val wsUrl: String get() = prefs.getString("wsUrl", "") ?: ""
   val deviceId: String get() = prefs.getString("deviceId", "") ?: ""
   val btAddress: String get() = prefs.getString("btAddress", "") ?: ""
+  // ESC/POS direct: "" (off) | "net" (TCP) | "usb"
+  val escType: String get() = prefs.getString("escType", "") ?: ""
+  val escHost: String get() = prefs.getString("escHost", "") ?: ""
+  val escPort: Int get() = prefs.getInt("escPort", 9100)
+  val escVid: Int get() = prefs.getInt("escVid", 0)
+  val escPid: Int get() = prefs.getInt("escPid", 0)
+  val escCols: Int get() = prefs.getInt("escCols", 32)
   val textSizePx: Int get() = prefs.getInt("textSizePx", 0)
   val gray: Int get() = prefs.getInt("gray", 500)
   val method: String get() = prefs.getString("method", "printer") ?: "printer"
@@ -60,6 +67,12 @@ internal class PrintServiceConfig(context: Context) {
     (m["wsUrl"] as? String)?.let { e.putString("wsUrl", it.trim()) }
     (m["deviceId"] as? String)?.let { e.putString("deviceId", it) }
     if (m.containsKey("btAddress")) e.putString("btAddress", (m["btAddress"] as? String) ?: "")
+    (m["escType"] as? String)?.let { e.putString("escType", it) }
+    (m["escHost"] as? String)?.let { e.putString("escHost", it.trim()) }
+    (m["escPort"] as? Number)?.let { e.putInt("escPort", it.toInt()) }
+    (m["escVid"] as? Number)?.let { e.putInt("escVid", it.toInt()) }
+    (m["escPid"] as? Number)?.let { e.putInt("escPid", it.toInt()) }
+    (m["escCols"] as? Number)?.let { e.putInt("escCols", it.toInt()) }
     (m["textSizePx"] as? Number)?.let { e.putInt("textSizePx", it.toInt()) }
     (m["gray"] as? Number)?.let { e.putInt("gray", it.toInt()) }
     (m["method"] as? String)?.let { e.putString("method", it) }
