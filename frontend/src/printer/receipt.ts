@@ -3,7 +3,7 @@ import { requireOptionalNativeModule } from "expo-modules-core";
 import { Platform } from "react-native";
 
 import { bt, getBtPrinter, printOnBt, wrapLines } from "@/src/printer/bluetooth";
-import { escReady, getEscConfig, printOnEscPos } from "@/src/printer/escpos";
+import { escReady, getEscConfig, printOnEscPos, printOnSuntek } from "@/src/printer/escpos";
 import { learnWsUrl, serviceHandlesWebSocket, syncServiceConfig } from "@/src/printer/printService";
 import { storage } from "@/src/utils/storage";
 
@@ -499,6 +499,15 @@ async function printReceiptOnBt(p: ReceiptPayload): Promise<string> {
 /** Print on the configured ESC/POS printer (network / USB), width from the settings. */
 async function printReceiptOnEscPos(p: ReceiptPayload): Promise<string> {
   const custom = templateLines(p);
+  if (getEscConfig().type === "suntek") {
+    const fontPx = custom ? (linesNormal(p) ? 0 : KASBON_PX) : textSizePx;
+    const medCols = Math.floor(384 / ((fontPx || NORMAL_PX) * medScale(fontPx) * 0.6));
+    const lines = custom ? [...custom, ...FEED] : receiptLines(p, colsFor(fontPx), medCols);
+    plog(`SUNTEK SM6 print: ${lines.length} regels`);
+    const err = await withTimeout(printOnSuntek(lines, fontPx), 45000, "SM6 print").catch((e) => String(e?.message ?? e));
+    plog(err ? `SM6 fout: ${err}` : "SM6 klaar");
+    return err;
+  }
   const scale = custom ? (linesNormal(p) ? 0 : 1) : textSizePx > 0 ? 1 : 0;
   const cols = getEscConfig().cols;
   const lines = wrapLines(custom ? [...custom, ...FEED] : receiptLines(p, cols), cols, Math.floor(cols / 2));

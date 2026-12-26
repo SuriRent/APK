@@ -467,6 +467,23 @@ class PrintService : Service() {
     }
     lastKey = key
     lastPrintAt = System.currentTimeMillis()
+    if (c.escType == "suntek") {
+      try {
+        val px = if (isLines(r)) (if (r.optString("size_mode") == "normal") 0 else 30) else c.textSizePx
+        val base = if (px > 0) px else NORMAL_PX
+        val cols = (384 / (base * 0.6)).toInt()
+        val medCols = (384 / (base * (if (px > 0) 1.3 else 26.0 / NORMAL_PX) * 0.6)).toInt()
+        SuntekPrinter.print(ReceiptFormat.lines(r, cols, medCols), px)
+        log('I', "Bon geprint op SUNTEK SM6")
+        setLastPrint("Bon geprint op SUNTEK SM6")
+        printOk = true
+        return
+      } catch (e: Exception) {
+        log('E', "SUNTEK SM6 print mislukt", e)
+        setLastPrint("Printen mislukt: ${e.message}")
+        return
+      }
+    }
     if (c.escType.isNotEmpty()) {
       try {
         val cols = c.escCols

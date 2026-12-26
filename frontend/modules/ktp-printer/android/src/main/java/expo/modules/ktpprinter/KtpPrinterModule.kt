@@ -75,6 +75,10 @@ class KtpPrinterModule : Module() {
       UsbEscPos.print(context, vid, pid, BtEscPos.bytes(lines, scale))
       true
     }
+    AsyncFunction("printSuntek") { lines: List<Map<String, Any?>>, fontPx: Int ->
+      SuntekPrinter.print(lines, fontPx)
+      true
+    }
     AsyncFunction("listUsb") { UsbEscPos.list(context) }
     AsyncFunction("requestUsbPermission") { vid: Int, pid: Int -> UsbEscPos.requestPermission(context, vid, pid) }
 

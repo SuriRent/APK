@@ -17,6 +17,7 @@ const TYPES: { key: EscType; label: string }[] = [
   { key: "", label: "Uit" },
   { key: "net", label: "Netwerk" },
   { key: "usb", label: "USB" },
+  { key: "suntek", label: "SUNTEK SM6" },
 ];
 const WIDTHS = [
   { cols: 32, label: "58 mm" },
@@ -73,7 +74,7 @@ export function EscPosSection() {
           </Pressable>
         ))}
       </View>
-      {cfg.type !== "" && (
+      {cfg.type !== "" && cfg.type !== "suntek" && (
         <>
           <Text style={styles.label}>Papierbreedte</Text>
           <View style={styles.row}>
