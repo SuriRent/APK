@@ -473,13 +473,13 @@ class PrintService : Service() {
         val base = if (px > 0) px else NORMAL_PX
         val cols = (384 / (base * 0.6)).toInt()
         val medCols = (384 / (base * (if (px > 0) 1.3 else 26.0 / NORMAL_PX) * 0.6)).toInt()
-        SuntekPrinter.print(ReceiptFormat.lines(r, cols, medCols), px)
-        log('I', "Bon geprint op SUNTEK SM6")
-        setLastPrint("Bon geprint op SUNTEK SM6")
+        SuntekPrinter.print(this, ReceiptFormat.lines(r, cols, medCols), px)
+        log('I', "Bon geprint op SUNTEK SM1")
+        setLastPrint("Bon geprint op SUNTEK SM1")
         printOk = true
         return
       } catch (e: Exception) {
-        log('E', "SUNTEK SM6 print mislukt", e)
+        log('E', "SUNTEK SM1 print mislukt", e)
         setLastPrint("Printen mislukt: ${e.message}")
         return
       }
@@ -525,7 +525,7 @@ class PrintService : Service() {
   private fun pingJson(): String {
     val c = cfg
     val model = when {
-      c.escType == "suntek" -> "suntek-sm6"
+      c.escType == "suntek" -> "suntek-sm1"
       c.escType == "net" -> "escpos-net"
       c.escType == "usb" -> "escpos-usb"
       else -> try {

@@ -15,6 +15,8 @@ type Native = {
   printNet?(host: string, port: number, lines: Line[], scale: number): Promise<boolean>;
   printUsb?(vid: number, pid: number, lines: Line[], scale: number): Promise<boolean>;
   printSuntek?(lines: Line[], fontPx: number): Promise<boolean>;
+  suntekDisplay?(lines: string[]): Promise<boolean>;
+  suntekDisplayInfo?(): Promise<string>;
   listUsb?(): Promise<UsbDevice[]>;
   requestUsbPermission?(vid: number, pid: number): Promise<boolean>;
 };
@@ -63,7 +65,7 @@ export async function requestUsbPermission(vid: number, pid: number): Promise<bo
   return (await native?.requestUsbPermission?.(vid, pid).catch(() => false)) ?? false;
 }
 
-/** Print on the SUNTEK SM6 built-in printer (bitmap, like the KT-V520). Returns "" on success, else the error. */
+/** Print on the SUNTEK SM1 built-in printer (bitmap, like the KT-V520). Returns "" on success, else the error. */
 export async function printOnSuntek(lines: Line[], fontPx: number): Promise<string> {
   try {
     await native?.printSuntek?.(lines, fontPx);
@@ -80,6 +82,25 @@ export async function printOnEscPos(lines: Line[], scale: number): Promise<strin
     else if (cfg.type === "usb") await native?.printUsb?.(cfg.vid, cfg.pid, lines, scale);
     else return "Geen ESC/POS printer ingesteld";
     return "";
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
+/** Customer display (second screen) of the SUNTEK SM1. An empty list clears it. No-op on other printer types. */
+export async function showCustomerDisplay(lines: string[]): Promise<string> {
+  if (cfg.type !== "suntek" || !native?.suntekDisplay) return "";
+  try {
+    await native.suntekDisplay(lines.slice(0, 4).map((l) => String(l).slice(0, 40)));
+    return "";
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
+export async function customerDisplayInfo(): Promise<string> {
+  try {
+    return (await native?.suntekDisplayInfo?.()) ?? "";
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
   }
