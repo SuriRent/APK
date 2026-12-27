@@ -8,6 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { nudgeIfBlocked, openPushUrl, registerForPush } from "@/src/push";
 import { queryClient } from "@/src/query-client";
+import { startUpdateChecks } from "@/src/updater";
 
 // Disable logbox errors etc so that users can see the app
 // and agent works as expected.
@@ -53,7 +54,11 @@ export default function RootLayout() {
     Notifications.getLastNotificationResponseAsync().then(openFromNotification);
     registerForPush();
     nudgeIfBlocked();
-    return () => tapSub.remove();
+    const stopUpdates = startUpdateChecks();
+    return () => {
+      tapSub.remove();
+      stopUpdates();
+    };
   }, []);
 
   // One app level ErrorBoundary; a render crash shows a reload screen

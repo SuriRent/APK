@@ -2,7 +2,7 @@
   "expo": {
     "name": "SuriRent Kiosk",
     "slug": "frontend",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "surirentkiosk",
@@ -24,6 +24,7 @@
         "backgroundColor": "#FC6201"
       },
       "package": "com.emergent.kiosklauncher.gw0m9m",
+      "versionCode": 10100,
       "googleServicesFile": "./google-services.json"
     },
     "web": {
